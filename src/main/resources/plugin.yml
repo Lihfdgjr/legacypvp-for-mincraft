@@ -1,0 +1,17 @@
+name: LegacyPvp
+version: '1.0.0'
+main: com.legacypvp.LegacyPvpPlugin
+api-version: '26.1.2'
+load: POSTWORLD
+description: Replicates 1.8.8 PvP mechanics while preserving vanilla Trident/Mace behavior. AC-safe (Grim/Matrix/Vulcan).
+author: LegacyPvp
+commands:
+  legacypvp:
+    description: LegacyPvp admin command
+    aliases: [lpvp]
+    usage: /legacypvp <reload|info>
+    permission: legacypvp.admin
+permissions:
+  legacypvp.admin:
+    description: Access to /legacypvp admin command
+    default: op

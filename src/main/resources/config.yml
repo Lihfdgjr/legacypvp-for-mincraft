@@ -1,0 +1,159 @@
+# =============================================================================
+#  LegacyPvp - Configuration
+# -----------------------------------------------------------------------------
+#  Purpose : Restore 1.8.8 PvP feel (no cooldown bar, fast clicks, 1.8
+#            knockback, sword block) while keeping VANILLA mechanics for
+#            modern weapons (Trident / Mace).
+#
+#  Server  : Paper 26.1.2+ (Minecraft 26.x, Java 21). Forks compatible with
+#            Paper API (Pufferfish, Leaves, Folia-derived, ...) also work.
+#
+#  AntiCheat compatibility (Grim / Matrix / Vulcan):
+#    Only public Bukkit/Paper API is used (AttributeModifier, setVelocity,
+#    cancellable events). No NMS, no packet spoofing, no teleport hacks.
+#    The velocity we apply is delivered to the client through the normal
+#    velocity packet, so AC prediction stays in sync.
+#
+#  After editing this file, run:  /legacypvp reload
+# =============================================================================
+
+# Config schema version. DO NOT EDIT.
+# Used by the plugin to migrate older files on startup.
+config-version: 1
+
+# Master switch for the entire plugin.
+#   type    : boolean
+#   default : true
+enabled: true
+
+
+# -----------------------------------------------------------------------------
+# 1) Attack speed
+# -----------------------------------------------------------------------------
+# Removes the 1.9+ attack cooldown bar by injecting an ADD_NUMBER modifier
+# on the generic.attack_speed attribute. High value = instant full charge,
+# meaning every click deals 100% damage with no "weak hit" scaling.
+#
+# This does NOT change weapon base damage. Mace fall-damage bonus, Density
+# enchant, Wind Burst, Impaling and Riptide are unaffected.
+# -----------------------------------------------------------------------------
+attack-speed:
+  # Modifier added to attack_speed.
+  #   type    : double
+  #   default : 1024.0
+  #   range   : >= 20.0  (below ~20 the cooldown bar becomes visible again)
+  value: 1024.0
+
+
+# -----------------------------------------------------------------------------
+# 2) Knockback (1.8.8 formula)
+# -----------------------------------------------------------------------------
+# Replaces the 1.9+ knockback math for ALL legacy weapons (anything not in
+# modern-weapons). Trident/Mace keep vanilla knockback, which preserves the
+# mace smash-attack shockwave and wind-burst bounce.
+#
+# Formula applied per hit:
+#
+#   base phase:
+#     vx = oldVx / 2 - (dx / dist) * base-strength
+#     vy = min(y-cap, oldVy / 2 + base-strength)
+#     vz = oldVz / 2 - (dz / dist) * base-strength
+#
+#   extra phase (knockback enchant level + 1 if attacker sprinting):
+#     vx += -sin(yaw) * level * extra-per-level
+#     vy += extra-y
+#     vz +=  cos(yaw) * level * extra-per-level
+# -----------------------------------------------------------------------------
+knockback:
+  # Base knockback strength.
+  #   type    : double
+  #   default : 0.4   (1.8.8 vanilla)
+  #   range   : 0.0 .. 2.0
+  base-strength: 0.4
+
+  # Maximum vertical velocity after the base phase.
+  #   type    : double
+  #   default : 0.4   (1.8.8 vanilla)
+  base-y-cap: 0.4
+
+  # Horizontal strength contributed by each level of Knockback / sprint.
+  #   type    : double
+  #   default : 0.5   (1.8.8 vanilla)
+  extra-per-level: 0.5
+
+  # Vertical bonus added once when any extra knockback applies.
+  #   type    : double
+  #   default : 0.1   (1.8.8 vanilla)
+  extra-y: 0.1
+
+  # 1.8 attackers lose their sprint state on every hit. Keep true for
+  # authentic feel (chaining w-taps to re-sprint between hits).
+  #   type    : boolean
+  #   default : true
+  reset-sprint-on-hit: true
+
+
+# -----------------------------------------------------------------------------
+# 3) Damage tweaks
+# -----------------------------------------------------------------------------
+damage:
+  # Cancel sweep damage dealt by legacy weapons. Does NOT affect tridents or
+  # maces (they do not sweep anyway, but the flag is scoped for safety).
+  #   type    : boolean
+  #   default : true
+  disable-sweep-for-legacy: true
+
+  # Classic 1.8 sword block: right-click a sword, take reduced damage from
+  # melee hits while the block window is active.
+  sword-block:
+    # Master switch.
+    #   type    : boolean
+    #   default : true
+    enabled: true
+
+    # Incoming melee damage multiplier while blocking.
+    #   type    : double
+    #   default : 0.5    (take 50% damage, 1.8 behaviour)
+    #   range   : 0.0 .. 1.0
+    damage-multiplier: 0.5
+
+    # How long one right-click keeps the block state active. The client sends
+    # use-item packets every few ticks while the button is held, so this
+    # naturally extends as long as the player keeps pressing.
+    #   type    : int (ticks, 20 = 1s)
+    #   default : 10   (0.5s grace window per click)
+    hold-ticks: 10
+
+    # Only blocks damage where the attacker used a legacy weapon. Modern
+    # weapons (Trident / Mace) ignore sword block so their vanilla balance
+    # is preserved.
+    #   type    : boolean
+    #   default : true
+    legacy-attackers-only: true
+
+
+# -----------------------------------------------------------------------------
+# 4) Modern weapons
+# -----------------------------------------------------------------------------
+# Items listed here bypass ALL legacy combat changes:
+#   - vanilla damage, vanilla knockback, vanilla sweep
+#   - mace: smash-attack bonus, Density, Breach, Wind Burst all intact
+#   - trident: Riptide, Channeling, Impaling, Loyalty all intact
+# Use UPPERCASE Bukkit Material names.
+#   type    : list<Material>
+#   default : [TRIDENT, MACE]
+# -----------------------------------------------------------------------------
+modern-weapons:
+  - TRIDENT
+  - MACE
+
+
+# -----------------------------------------------------------------------------
+# 5) Logging
+# -----------------------------------------------------------------------------
+logging:
+  # Print per-hit diagnostic info (attacker, victim, weapon branch, final
+  # velocity). Use only while tuning - very spammy.
+  #   type    : boolean
+  #   default : false
+  debug: false
